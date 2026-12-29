@@ -3,6 +3,7 @@ from dash import Dash, html, dcc, Input, Output, callback, State
 import dash
 import dash_bootstrap_components as dbc # 부트 스트랩 디자인 사용
 import time
+import os
 from pathlib import Path
 THIS_FOLDER = Path(__file__).parent.resolve()
 BS = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@9.13.1/build/styles/tomorrow-night-eighties.min.css"
@@ -91,4 +92,5 @@ def update_output(pathname):
 
 if __name__ == '__main__': #파이썬 파일이 메인 프로그램으로 사용될 때와 모듈로 사용될 때를 구분하기 위한 용도
     # Koyeb 환경 변수 PORT를 가져오고, 없으면 기본값 8000 사용
-    app.run_server(debug=False, host='0.0.0.0', port=8000)
+    port = int(os.environ.get("PORT", 8000))
+    app.run_server(debug=False, host='0.0.0.0', port=port)
