@@ -33,17 +33,27 @@ def split_title_to_rates(df_org):
 base_url = "https://land.naver.com/news/trendReport.naver"
 df_rates = pd.DataFrame() # 전체 데이터가 담길 DataFrame 데이터
 last_page_num = 2 # 가져올 데이터의 마지막 페이지
+selected_regions = ['전국','서울','수도권']
+data_source_available = True
 for page_num in range(1, last_page_num+1):
     url = f"{base_url}?page={page_num}"
-    dfs = pd.read_html(url)
+    try:
+        dfs = pd.read_html(url)
+    except ValueError as error:
+        if str(error) != "No tables found":
+            raise
+        data_source_available = False
+        print(f"부동산 동향 데이터를 불러오지 못했습니다: {url}에서 표를 찾을 수 없습니다.")
+        break
     df_page = dfs[0] # 리스트의 첫 번째 항목에 동향 보고서 제목 데이터가 있음
     df_rate = split_title_to_rates(df_page)
     # 세로 방향으로 연결 (기존 index를 무시)
     df_rates = pd.concat([df_rates, df_rate], ignore_index=True)
 # 최신 데이터와 과거 데이터의 순서를 바꿈. index도 초기화함
 df_rates_for_chart = df_rates[::-1].reset_index(drop=True)
+if not data_source_available:
+    df_rates_for_chart = pd.DataFrame(columns=['등록일'] + selected_regions + ['번호'])
 print(df_rates_for_chart.head())
-selected_regions = ['전국','서울','수도권']
 # # 차트 그리기
 # # matplotlib을 이용한 그래프에 한글을 표시하기 위한 설정
 # matplotlib.rcParams['font.family'] = 'NanumGothic'
@@ -85,6 +95,11 @@ app.title = "부동산 정보를 가져오는 웹 앱"
 # app.layout = html.Div([ # 단일 파일로 실행할 때
 layout = html.Div([ # 멀티 파일로 실행할 때
     html.H2(children='부동산 정보를 가져오는 웹 앱'),
+    html.Div(
+        '부동산 동향 데이터 제공 페이지에서 표를 찾지 못했습니다. 데이터 제공 사이트의 복구 또는 변경을 기다려 주세요.',
+        className='alert alert-warning',
+        role='alert',
+    ) if not data_source_available else None,
     html.Div([
         dcc.Checklist(
             options=selected_regions,
